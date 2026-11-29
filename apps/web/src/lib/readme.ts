@@ -7,6 +7,7 @@ import type { Locale } from './i18n.js';
 
 const textCache = new Map<string, Promise<string | null>>();
 const MAX_CONCURRENT_README_FETCHES = 8;
+const README_FETCH_TIMEOUT_MS = 3_000;
 let activeReadmeFetches = 0;
 const readmeFetchWaiters: Array<() => void> = [];
 
@@ -118,7 +119,10 @@ export async function fetchReadmeMarkdown(
     if (token) headers.Authorization = `Bearer ${token}`;
 
     try {
-      const response = await fetchImpl(requestUrl, { headers });
+      const response = await fetchImpl(requestUrl, {
+        headers,
+        signal: AbortSignal.timeout(README_FETCH_TIMEOUT_MS),
+      });
       if (!response.ok) return null;
       const text = await response.text();
       return text.trim() ? text : null;

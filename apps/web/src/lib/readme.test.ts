@@ -41,6 +41,7 @@ const baseEntry = {
 } satisfies CatalogEntry;
 
 afterEach(() => {
+  vi.restoreAllMocks();
   clearReadmeFetchCache();
   delete process.env.DSH_SKIP_README_FETCH;
   delete process.env.GITHUB_TOKEN;
@@ -105,5 +106,24 @@ describe('readme helpers', () => {
       await fetchReadmeMarkdown(baseEntry.docs!.readme!.en!, fetchImpl as unknown as typeof fetch),
     ).toBeNull();
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('uses a build-safe deadline and falls back when a stalled README body is aborted', async () => {
+    const controller = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);
+    const fetchImpl: typeof fetch = async (_url, options) =>
+      new Response(
+        new ReadableStream({
+          start(stream) {
+            options?.signal?.addEventListener('abort', () => stream.error(options.signal?.reason), {
+              once: true,
+            });
+          },
+        }),
+      );
+    const markdown = fetchReadmeMarkdown(baseEntry.docs!.readme!.en!, fetchImpl);
+    expect(timeout).toHaveBeenCalledWith(3_000);
+    controller.abort();
+    await expect(markdown).resolves.toBeNull();
   });
 });
