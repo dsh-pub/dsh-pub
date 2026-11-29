@@ -1,3 +1,4 @@
+import { installMetricSlug } from '../../apps/cli/src/install-metric-slug.mjs';
 import { parseDocument } from 'yaml';
 
 import { catalogBundlePatchPath, normalizeBundlePatchPaths } from './bundle-patch.mjs';
@@ -379,13 +380,8 @@ const sourceRecord = ({ contract, files, repository }, analyzedAt) => ({
   automation: { analyzedAt, method: 'automated-static-contract' },
 });
 
-const metricSlug = (entry) => {
-  const repository = new URL(entry.source.repository).pathname.split('/').filter(Boolean);
-  return [...repository, ...entry.source.directory.split('/')]
-    .map(slugPart)
-    .filter(Boolean)
-    .join('--');
-};
+const metricSlug = (entry) =>
+  installMetricSlug(new URL(entry.source.repository).pathname, entry.source.directory);
 
 const totals = (entries) => ({
   reviewed: entries.filter((entry) => entry.provenance?.status === 'community-reviewed').length,

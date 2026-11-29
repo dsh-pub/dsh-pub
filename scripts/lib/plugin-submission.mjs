@@ -1,5 +1,7 @@
 import { Buffer } from 'node:buffer';
 
+import { installMetricSlug as metricSlugFor } from '../../apps/cli/src/install-metric-slug.mjs';
+
 import { parseDocument } from 'yaml';
 
 import { catalogBundlePatchPath, normalizeBundlePatchPaths } from './bundle-patch.mjs';
@@ -439,7 +441,7 @@ const inspectSubmission = async (submission, options) => {
 };
 
 const installMetricSlug = ({ owner, repo, directory }) =>
-  [owner, repo, ...directory.split('/')].map(slugPart).filter(Boolean).join('--');
+  metricSlugFor(`${owner}/${repo}`, directory);
 
 const uniquePageSlug = (submission, entries) => {
   const packageSlug = slugPart(submission.packageName.replace(/^@[^/]+\//, ''));

@@ -72,7 +72,22 @@ describe('use-case classification', () => {
         ),
     );
     const other = described.filter((entry) => useCaseFor(entry) === 'other');
-    expect(other.length / described.length).toBeLessThan(0.15);
+    const ratio = other.length / described.length;
+    const sample =
+      ratio >= 0.15
+        ? [...other]
+            .sort((a, b) => a.slug.localeCompare(b.slug))
+            .filter((_, index) => index % Math.max(1, Math.ceil(other.length / 24)) === 0)
+            .map(({ slug, description }) => ({
+              slug,
+              en: description.en.trim().slice(0, 180),
+              zh: description.zh.trim().slice(0, 180),
+            }))
+        : [];
+    expect(
+      ratio,
+      JSON.stringify({ other: other.length, described: described.length, sample }),
+    ).toBeLessThan(0.15);
   });
 
   it('exposes bilingual labels for every use case', () => {

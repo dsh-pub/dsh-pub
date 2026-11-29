@@ -19,6 +19,7 @@ describe('Topic catalog sync workflow contract', () => {
           'scripts/lib/excluded-repositories.mjs',
           'scripts/lib/github-topic-client.mjs',
           'scripts/lib/topic-catalog-sync.mjs',
+          'apps/cli/src/install-metric-slug.mjs',
           'packages/catalog/src/excluded-repositories.json',
         ],
       },
