@@ -36,6 +36,8 @@ describe('Topic catalog sync workflow contract', () => {
       .filter((value: unknown): value is string => typeof value === 'string');
 
     expect(job['runs-on']).toBe('ubuntu-24.04');
+    expect(job['timeout-minutes']).toBe(240);
+    expect(job.env.NODE_OPTIONS).toBe('--max-old-space-size=4096');
     expect(job.permissions).toEqual({ contents: 'read' });
     expect(actionReferences.length).toBeGreaterThan(0);
     for (const reference of actionReferences) {

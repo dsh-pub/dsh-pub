@@ -184,7 +184,21 @@ export function createGitHubTopicClient({
         throw lastError;
       }
 
-      const payload = await response.json();
+      let payload;
+      try {
+        // The response body can fail after fetch has already returned its headers.
+        payload = await response.json();
+      } catch {
+        // Parsing errors may contain upstream content. Keep the failure safe to log.
+        lastError = new Error(
+          `GitHub GraphQL response could not be read as JSON (status ${response.status}).`,
+        );
+        if (attempt < 2) {
+          await sleep(retryDelay(response, attempt, false));
+          continue;
+        }
+        throw lastError;
+      }
       if (Array.isArray(payload.errors) && payload.errors.length) {
         const rateLimited = payload.errors.some(
           (error) => typeof error?.message === 'string' && RATE_LIMIT_MESSAGE.test(error.message),
