@@ -1,0 +1,48 @@
+name: Validate Topic catalog without publishing
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: topic-catalog-validation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'ops/topic-sync-validation-20261129'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      PUBLIC_ADSENSE_CLIENT_ID: ca-pub-7584943302476161
+      PUBLIC_ADSENSE_SLOT_CATALOG: '0987654321'
+      PUBLIC_ADSENSE_SLOT_DETAIL: '1234567890'
+      PUBLIC_GA_MEASUREMENT_ID: G-TEST123456
+    steps:
+      - name: Check out candidate SHA
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          cache: npm
+          node-version: '22'
+      - run: npm ci
+      - name: Generate the catalog in the disposable checkout
+        id: sync
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/sync-topic-catalog.mjs
+      - name: Require complete discovery
+        env:
+          COMPLETE: ${{ steps.sync.outputs.complete }}
+        run: test "$COMPLETE" = true
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run build
+      - run: npm run e2e:integration
