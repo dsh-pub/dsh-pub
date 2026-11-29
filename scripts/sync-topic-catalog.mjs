@@ -17,8 +17,11 @@ const paths = {
   sources: join(root, 'packages/catalog/src/community.sources.json'),
 };
 const dryRun = process.argv.includes('--dry-run');
+const requireComplete = process.argv.includes('--require-complete');
 // Topic sync also regenerates the bundled directory snapshot when catalog data changes.
-const unknownArguments = process.argv.slice(2).filter((argument) => argument !== '--dry-run');
+const unknownArguments = process.argv
+  .slice(2)
+  .filter((argument) => !['--dry-run', '--require-complete'].includes(argument));
 if (unknownArguments.length) throw new Error(`Unknown arguments: ${unknownArguments.join(', ')}`);
 
 const token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
@@ -41,6 +44,12 @@ const result = await syncTopicCatalogData({
   reservedSlugs: officialCatalog.entries.map((entry) => entry.slug),
   topic: current.sources.topic ?? 'dsh-plugin',
 });
+
+if (requireComplete && result.analysis.complete !== true) {
+  throw new Error(
+    `Refusing to write a catalog from incomplete discovery: ${result.analysis.incomplete?.reason ?? 'unknown'}.`,
+  );
+}
 
 const changed = [];
 for (const [key, path] of Object.entries(paths)) {
