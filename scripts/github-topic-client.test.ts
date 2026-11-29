@@ -169,7 +169,7 @@ describe('GitHub Topic GraphQL client', () => {
       '{"name":"two"}',
     ]);
     expect(calls[0].query).toContain('topic(name: $topic)');
-    expect(calls[0].query).toContain('orderBy: { field: UPDATED_AT, direction: DESC }');
+    expect(calls[0].query).toContain('orderBy: { field: CREATED_AT, direction: ASC }');
     expect(calls[1].variables.cursor).toBe('cursor-1');
     expect(calls[2].variables).toMatchObject({
       manifest0: `${'1'.repeat(40)}:package.json`,

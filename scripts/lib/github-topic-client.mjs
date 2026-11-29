@@ -10,13 +10,15 @@ const RETRYABLE_STATUS = new Set([403, 429, 502, 503, 504]);
 const RATE_LIMIT_STATUS = new Set([403, 429]);
 const RATE_LIMIT_MESSAGE = /(?:rate limit|abuse detection|submitted too quickly)/i;
 
+// Using a mutable sort key can move repositories across cursors during a long scan.
+// Creation order keeps existing positions stable when repositories are updated.
 const TOPIC_QUERY = `
   query TopicRepositories($topic: String!, $cursor: String) {
     topic(name: $topic) {
       repositories(
         first: 100
         after: $cursor
-        orderBy: { field: UPDATED_AT, direction: DESC }
+        orderBy: { field: CREATED_AT, direction: ASC }
       ) {
         totalCount
         pageInfo { hasNextPage endCursor }
