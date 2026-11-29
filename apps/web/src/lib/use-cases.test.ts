@@ -62,6 +62,36 @@ describe('use-case classification', () => {
     expectUseCase('dsh-batch-regression', 'automation');
   });
 
+  it('classifies explicit jobs from fresh catalog descriptions, without guessing vague ones', () => {
+    const fixture = marketplaceEntries[0]!;
+    for (const [en, zh, expected] of [
+      ['Open a continuation session automatically after compression', '', 'session-history'],
+      ['', '点击问题条定位到对话对应位置', 'session-history'],
+      ['Five fixed expert teams with their own lead and tools', '', 'automation'],
+      ['', '三智能体独立上下文循环执行', 'automation'],
+      [
+        'List installed DeepSeek Harness bundles with versions and update status',
+        '',
+        'runtime-core',
+      ],
+      ['', '自动读取已安装插件包的 package.json 描述', 'runtime-core'],
+      ['Annotate elements of a page open in the built-in browser', '', 'browser-web'],
+      ['', '按题库索引批量抽题并导出可打印试卷', 'data-storage'],
+      ['', '标书审核：商务标、技术标和通用文档风险', 'agent-tools'],
+      ['Infrastructure as Code (Terraform) integration', '', 'dev-code'],
+      ['A useful addition to DeepSeek Harness', '一个有用的扩展', 'other'],
+      ['Core engineering skills for DeepSeek Harness', '', 'other'],
+    ] as const) {
+      const source = {
+        ...fixture,
+        name: 'dsh-neutral',
+        slug: 'dsh-neutral',
+        description: { en, zh },
+      };
+      expect(useCaseFor(source), en || zh).toBe(expected);
+    }
+  });
+
   it('leaves the unclassified tail small enough to be an honest bucket', () => {
     // Descriptions that stay vague belong in `other`; a classifier that guesses
     // instead would put a confidently wrong label on the home page.

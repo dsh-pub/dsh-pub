@@ -230,6 +230,57 @@ const descriptionRules: Array<[UseCaseId, Array<[number, RegExp]>]> = [
   ],
 ];
 
+// Recognize specific jobs phrased in less common ways. These apply only after
+// the existing name and description rules so they cannot relabel known entries.
+const fallbackJobPatterns: Array<[UseCaseId, RegExp]> = [
+  [
+    'runtime-core',
+    /\binstalled (?:[\w-]+ ){0,2}(?:plugins?|bundles?|extensions?)\b|已安装.{0,9}(?:插件|扩展)|插件(?:版本|清单|更新|开关|卸载|启用|禁用)|\bplugin (?:versions?|updates?|descriptions?)\b|\b(?:browser[- ]session|browser|session) cookies?\b|(?:安装包管理|插件安装来源|启动参数)|(?:^|\W)(?:process management|tool call timeout|process supervisor|bundle integrity)\b|工具.{0,9}(?:等待时长|等待时间|等待上限|超时限制)/i,
+  ],
+  [
+    'automation',
+    /\b(?:(?:expert|agent) teams?|(?:multi|multiple|member) agents?|durable mission thread|transactionally upgrade|off-peak message scheduling)\b|(?:双|三|四|五)智能体|智能体(?:协同|协作|分工)|专家团|专家团队|定时发送|任务.{0,5}排队|队列.{0,6}调度/i,
+  ],
+  [
+    'session-history',
+    /续聊|继续会话|会话接续|接续会话|会话续接|续接会话|恢复会话|恢复对话|切换会话|会话切换|对话地图|提问.{0,6}(?:导航|跳转)|对话.{0,6}(?:导航|定位)|问题(?:栏|条)|\b(?:continuation|resum(?:e|ing)|forked child) (?:sessions?|conversations?)\b|\b(?:session (?:switching|insights)|conversation (?:navigation|steward)|question (?:rail|navigation)|projectless chats)\b/i,
+  ],
+  [
+    'integrations',
+    /爱发电|绒花墨坊|\b(?:afdian|novelforge|openwrite|nextcloud|caldav|webdav|obsidian|matrix protocol|owncloud|napcat|zotero|netease cloud music|open-meteo)\b/i,
+  ],
+  [
+    'agent-tools',
+    /(?:题库检索|批量抽题|可打印试卷|试卷生成|门店选址|选址分析|标书审核|配速计算|逆合成预测|术语统一)|\b(?:exam paper|site selection|running pace calculator|organic reaction prediction)\b/i,
+  ],
+  [
+    'browser-web',
+    /(?:网页标注|网页元素.{0,8}标注|内置浏览器.{0,9}标注|把 URL 抓成 Markdown)|\b(?:annotate elements of a page|chrome bridge that exposes browser actions)\b/i,
+  ],
+  [
+    'dev-code',
+    /\b(?:terraform|infrastructure as code|pulumi|codebuddy|defect reproduction)\b|基础设施即代码|录制浏览器问题/i,
+  ],
+  [
+    'vision-media',
+    /(?:窗口截图|截取窗口|检测框.{0,6}置信度)|\b(?:window capture|object detection|reads answer summaries aloud)\b/i,
+  ],
+  [
+    'usage-cost',
+    /(?:会话.{0,5}(?:日报|周报|月报)|agent.{0,9}(?:日报|周报|月报)|用量.{0,7}(?:分析|建议|调优))|\b(?:usage-driven tuning|session (?:analytics|reporting)|usage statistics|official deepseek pricing)\b/i,
+  ],
+  ['memory-context', /\bsemantic recall\b|语义回忆|跨会话.{0,9}(?:回忆|召回)/i],
+  [
+    'ui-surface',
+    /(?:棋牌桌|斗地主|掼蛋|麻将游戏|可视化编辑|阅读模式|字体调整|字重.{0,12}行高|调整.{0,6}图标|字符雨|回答标注|右侧预览工具栏|选中.{0,8}文字写下备注)|\b(?:game of (?:chess|go)|reading mode|widescreen mode|meme\/reaction picker|select text, leave a comment|waveform background|Shift\+Enter sends)\b/i,
+  ],
+];
+
+function fallbackJobUseCase(entry: CatalogEntry): UseCaseId | undefined {
+  const text = `${entry.description.zh} ${entry.description.en}`;
+  return fallbackJobPatterns.find(([, pattern]) => pattern.test(text))?.[0];
+}
+
 // `@dsh-external/dsh-open-in-vscode` -> `dsh external dsh open in vscode`
 function nameTokens(entry: CatalogEntry): string {
   return `${entry.name} ${entry.slug}`
@@ -261,7 +312,7 @@ function descriptionUseCase(entry: CatalogEntry): UseCaseId | undefined {
 }
 
 export function useCaseFor(entry: CatalogEntry): UseCaseId {
-  return nameUseCase(entry) ?? descriptionUseCase(entry) ?? 'other';
+  return nameUseCase(entry) ?? descriptionUseCase(entry) ?? fallbackJobUseCase(entry) ?? 'other';
 }
 
 export function useCaseLabel(id: UseCaseId, locale: Locale): string {
