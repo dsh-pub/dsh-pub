@@ -6,9 +6,9 @@
   "files": 18,
   "coverage": {
     "statements": {
-      "covered": 569,
-      "pct": 90.61,
-      "total": 628
+      "covered": 567,
+      "pct": 90.58,
+      "total": 626
     },
     "branches": {
       "covered": 332,
@@ -16,14 +16,14 @@
       "total": 417
     },
     "functions": {
-      "covered": 139,
-      "pct": 90.26,
-      "total": 154
+      "covered": 138,
+      "pct": 90.2,
+      "total": 153
     },
     "lines": {
-      "covered": 503,
-      "pct": 93.32,
-      "total": 539
+      "covered": 501,
+      "pct": 93.3,
+      "total": 537
     }
   }
 }

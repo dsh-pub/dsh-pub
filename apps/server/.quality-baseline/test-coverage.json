@@ -6,24 +6,24 @@
   "files": 9,
   "coverage": {
     "statements": {
-      "covered": 481,
-      "pct": 87.93,
-      "total": 547
+      "covered": 478,
+      "pct": 87.87,
+      "total": 544
     },
     "branches": {
-      "covered": 342,
-      "pct": 81.62,
-      "total": 419
+      "covered": 344,
+      "pct": 81.71,
+      "total": 421
     },
     "functions": {
-      "covered": 70,
-      "pct": 92.11,
-      "total": 76
+      "covered": 69,
+      "pct": 92,
+      "total": 75
     },
     "lines": {
-      "covered": 457,
-      "pct": 89.61,
-      "total": 510
+      "covered": 454,
+      "pct": 89.55,
+      "total": 507
     }
   }
 }
