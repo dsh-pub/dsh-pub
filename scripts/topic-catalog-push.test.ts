@@ -19,6 +19,17 @@ const generatedPaths = [
   'packages/catalog/src/topic-analysis.generated.json',
 ];
 const directories: string[] = [];
+const installBrowser = 'npx --no-install playwright install chromium';
+const validationLog = [
+  'ci',
+  'sync --require-complete',
+  'run lint',
+  'run test',
+  'run build',
+  installBrowser,
+  'run e2e',
+  '',
+].join('\n');
 
 afterEach(() => {
   for (const directory of directories.splice(0))
@@ -45,6 +56,8 @@ function fixture() {
     GIT_COMMITTER_NAME: 'Fixture',
     GIT_COMMITTER_EMAIL: 'fixture@example.test',
     HUSKY: '0',
+    GH_TOKEN: 'fixture-write-token',
+    GITHUB_TOKEN: 'fixture-read-token',
     PATH: `${join(root, 'bin')}:${process.env.PATH}`,
   };
   const git = (cwd: string, ...args: string[]) => {
@@ -60,7 +73,11 @@ function fixture() {
     writer,
     'scripts/sync-topic-catalog.mjs',
     `import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
-appendFileSync('.git/validation.log', 'sync\\n');
+const command = 'sync ' + process.argv.slice(2).join(' ');
+if (command !== 'sync --require-complete') process.exit(1);
+if (process.env.GH_TOKEN || process.env.GITHUB_TOKEN !== 'fixture-read-token') process.exit(1);
+appendFileSync('.git/validation.log', command + '\\n');
+if (process.env.FAIL_COMMAND === command) process.exit(1);
 writeFileSync('${catalog}', 'generated:' + readFileSync('${sources}', 'utf8'));
 `,
   );
@@ -71,18 +88,31 @@ writeFileSync('${catalog}', 'generated:' + readFileSync('${sources}', 'utf8'));
   git(root, 'clone', '--depth=1', pathToFileURL(remote).href, worker);
   const base = git(worker, 'rev-parse', 'HEAD');
 
-  // Stub only npm's expensive/service-facing boundary; all Git operations are real.
+  // Stub external commands; all Git operations are real.
   write(
     root,
     'bin/npm',
     `#!/usr/bin/env node
 const fs = require('node:fs');
 const command = process.argv.slice(2).join(' ');
+if (process.env.GH_TOKEN || process.env.GITHUB_TOKEN) process.exit(1);
+if (command === 'run e2e' && process.env.E2E_SKIP_BUILD !== '1') process.exit(1);
 fs.appendFileSync('.git/validation.log', command + '\\n');
 if (process.env.FAIL_COMMAND === command) process.exit(1);
 if (command === 'run build') {
   fs.writeFileSync('${bundle}', fs.readFileSync('${catalog}'));
 }
+`,
+  );
+  write(
+    root,
+    'bin/npx',
+    `#!/usr/bin/env node
+const fs = require('node:fs');
+const command = 'npx ' + process.argv.slice(2).join(' ');
+if (command !== '${installBrowser}' || process.env.GH_TOKEN || process.env.GITHUB_TOKEN) process.exit(1);
+fs.appendFileSync('.git/validation.log', command + '\\n');
+if (process.env.FAIL_COMMAND === command) process.exit(1);
 `,
   );
   git(root, 'config', '--file', join(root, 'gitconfig'), 'protocol.file.allow', 'always');
@@ -116,6 +146,7 @@ git('push', 'origin', 'main');
   write(root, 'advance.cjs', advanceScript);
   // Executable test shims are scoped to this fixture, never the user's repository.
   chmodSync(join(root, 'bin/npm'), 0o755);
+  chmodSync(join(root, 'bin/npx'), 0o755);
   const advance = (extra = {}) => {
     const result = spawnSync(process.execPath, [join(root, 'advance.cjs')], {
       env: { ...env, ...extra },
@@ -177,7 +208,7 @@ describe('Topic catalog push against a local Git remote', () => {
     expect(f.readRemote('source.txt')).toBe('remote-1');
     expect(f.readRemote(catalog)).toBe('generated:remote-1');
     expect(f.readRemote(bundle)).toBe('generated:remote-1');
-    expect(f.validations()).toBe('ci\nsync\nrun lint\nrun test\nrun build\n');
+    expect(f.validations()).toBe(validationLog);
   });
 
   it('recovers from a real non-fast-forward rejection between fetch and push', () => {
@@ -191,7 +222,7 @@ describe('Topic catalog push against a local Git remote', () => {
     expect(f.git(f.remote, 'rev-list', '--count', 'main')).toBe('3');
     expect(f.readRemote(catalog)).toBe('generated:remote-1');
     expect(f.readRemote(bundle)).toBe('generated:remote-1');
-    expect(f.validations()).toBe('ci\nsync\nrun lint\nrun test\nrun build\n');
+    expect(f.validations()).toBe(validationLog);
   });
 
   it('returns successfully without another commit when regeneration is already current', () => {
@@ -222,7 +253,7 @@ describe('Topic catalog push against a local Git remote', () => {
     expect(f.git(f.remote, 'rev-list', '--count', 'main')).toBe('4');
     expect(f.readRemote(catalog)).toBe('published:remote-3');
     expect(f.readRemote('source.txt')).toBe('remote-3');
-    expect(f.validations()).toBe('ci\nsync\nrun lint\nrun test\nrun build\n'.repeat(2));
+    expect(f.validations()).toBe(validationLog.repeat(2));
   });
 
   it('does not retry a push rejection when main has not advanced', () => {
@@ -236,18 +267,23 @@ describe('Topic catalog push against a local Git remote', () => {
     expect(f.git(f.remote, 'rev-parse', 'main')).toBe(f.base);
   });
 
-  it.each(['ci', 'run lint', 'run test', 'run build'])(
-    'does not publish regenerated data when %s fails',
-    (command) => {
-      const f = fixture();
-      f.prepare();
-      const concurrent = f.advance();
-      const result = f.run({ FAIL_COMMAND: command });
-      expect(result.status, result.output).toBe(1);
-      expect(f.git(f.remote, 'rev-parse', 'main')).toBe(concurrent);
-      expect(f.readRemote(catalog)).toBe('published:remote-1');
-    },
-  );
+  it.each([
+    'ci',
+    'sync --require-complete',
+    'run lint',
+    'run test',
+    'run build',
+    installBrowser,
+    'run e2e',
+  ])('does not publish regenerated data when %s fails', (command) => {
+    const f = fixture();
+    f.prepare();
+    const concurrent = f.advance();
+    const result = f.run({ FAIL_COMMAND: command });
+    expect(result.status, result.output).toBe(1);
+    expect(f.git(f.remote, 'rev-parse', 'main')).toBe(concurrent);
+    expect(f.readRemote(catalog)).toBe('published:remote-1');
+  });
 
   it.each(['unstaged', 'staged', 'untracked'])(
     'refuses unexpected %s files before resetting or pushing',

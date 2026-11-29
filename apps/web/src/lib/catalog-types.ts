@@ -1,3 +1,4 @@
+import { installMetricSlug as metricSlugFor } from '../../../cli/src/install-metric-slug.mjs';
 import type { Locale } from './i18n.js';
 
 export type CatalogType = 'plugin' | 'bundle' | 'seam' | 'library';
@@ -160,16 +161,7 @@ export function seoDescription(entry: CatalogEntry, locale: Locale): string {
   );
 }
 
-const metricSlugPart = (value: string) =>
-  value
-    .toLocaleLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-
 export function installMetricSlug(entry: CatalogEntry): string {
   const repository = new URL(entry.source.repository).pathname.replace(/^\/|\/$/g, '');
-  return [...repository.split('/'), ...entry.source.directory.split('/')]
-    .map(metricSlugPart)
-    .filter(Boolean)
-    .join('--');
+  return metricSlugFor(repository, entry.source.directory);
 }

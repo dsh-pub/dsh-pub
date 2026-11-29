@@ -10,9 +10,10 @@ const generatedPaths = [
 ];
 const maxAttempts = 3;
 
-function run(command, args, { capture = false, allowFailure = false } = {}) {
+function run(command, args, { capture = false, allowFailure = false, env = process.env } = {}) {
   const result = spawnSync(command, args, {
     encoding: 'utf8',
+    env,
     stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
   });
   if (result.error) throw result.error;
@@ -51,11 +52,20 @@ function main() {
       console.log('main advanced; regenerating and validating the catalog on its latest commit.');
       git('reset', '--hard', remote);
       base = remote;
-      run('npm', ['ci']);
-      run(process.execPath, ['scripts/sync-topic-catalog.mjs']);
-      run('npm', ['run', 'lint']);
-      run('npm', ['run', 'test']);
-      run('npm', ['run', 'build']);
+      // Do not pass the write token to dependency, build or test subprocesses.
+      const verificationEnv = { ...process.env };
+      delete verificationEnv.GH_TOKEN;
+      delete verificationEnv.GITHUB_TOKEN;
+      const verification = { env: verificationEnv };
+      run('npm', ['ci'], verification);
+      run(process.execPath, ['scripts/sync-topic-catalog.mjs', '--require-complete'], {
+        env: { ...verificationEnv, GITHUB_TOKEN: process.env.GITHUB_TOKEN },
+      });
+      run('npm', ['run', 'lint'], verification);
+      run('npm', ['run', 'test'], verification);
+      run('npm', ['run', 'build'], verification);
+      run('npx', ['--no-install', 'playwright', 'install', 'chromium'], verification);
+      run('npm', ['run', 'e2e'], { env: { ...verificationEnv, E2E_SKIP_BUILD: '1' } });
       checkGeneratedPaths();
     }
 

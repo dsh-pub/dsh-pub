@@ -10,13 +10,15 @@ const RETRYABLE_STATUS = new Set([403, 429, 502, 503, 504]);
 const RATE_LIMIT_STATUS = new Set([403, 429]);
 const RATE_LIMIT_MESSAGE = /(?:rate limit|abuse detection|submitted too quickly)/i;
 
+// Using a mutable sort key can move repositories across cursors during a long scan.
+// Creation order keeps existing positions stable when repositories are updated.
 const TOPIC_QUERY = `
   query TopicRepositories($topic: String!, $cursor: String) {
     topic(name: $topic) {
       repositories(
         first: 100
         after: $cursor
-        orderBy: { field: UPDATED_AT, direction: DESC }
+        orderBy: { field: CREATED_AT, direction: ASC }
       ) {
         totalCount
         pageInfo { hasNextPage endCursor }
@@ -184,7 +186,21 @@ export function createGitHubTopicClient({
         throw lastError;
       }
 
-      const payload = await response.json();
+      let payload;
+      try {
+        // The response body can fail after fetch has already returned its headers.
+        payload = await response.json();
+      } catch {
+        // Parsing errors may contain upstream content. Keep the failure safe to log.
+        lastError = new Error(
+          `GitHub GraphQL response could not be read as JSON (status ${response.status}).`,
+        );
+        if (attempt < 2) {
+          await sleep(retryDelay(response, attempt, false));
+          continue;
+        }
+        throw lastError;
+      }
       if (Array.isArray(payload.errors) && payload.errors.length) {
         const rateLimited = payload.errors.some(
           (error) => typeof error?.message === 'string' && RATE_LIMIT_MESSAGE.test(error.message),

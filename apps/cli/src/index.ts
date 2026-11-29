@@ -1,3 +1,4 @@
+import { installMetricSlug } from './install-metric-slug.mjs';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, realpath, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -312,17 +313,7 @@ const postTelemetry = async (
   }
 };
 
-const slugPart = (value: string) =>
-  value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-
-export const createInstallSlug = (repository: string, path?: string) => {
-  const repositorySlug = repository.split('/').map(slugPart).join('--');
-  const pathSlug = path?.split('/').map(slugPart).filter(Boolean).join('--');
-  return pathSlug ? `${repositorySlug}--${pathSlug}` : repositorySlug;
-};
+export const createInstallSlug = installMetricSlug;
 
 export const createGitInstallSpec = (cloneUrl: string, commit: string, path?: string) =>
   `${cloneUrl}#${commit}${path ? `&path:/${path}` : ''}`;
