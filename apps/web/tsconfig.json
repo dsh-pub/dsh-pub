@@ -9,5 +9,6 @@
     "tsBuildInfoFile": ".astro/tsbuild/tsconfig.tsbuildinfo"
   },
   "include": [".astro/types.d.ts", "src/**/*", "astro.config.mjs"],
+  "exclude": ["dist", "src/lib/community-catalog-data.js"],
   "references": [{ "path": "../../packages/catalog" }]
 }
