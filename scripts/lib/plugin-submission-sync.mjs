@@ -1,4 +1,33 @@
-import { parseSubmissionFile, submissionFilePath, SubmissionError } from './plugin-submission.mjs';
+import {
+  createSubmissionUpdate,
+  parseSubmissionFile,
+  submissionFilePath,
+  SubmissionError,
+} from './plugin-submission.mjs';
+
+// A previously merged source can disappear. Keep that submission on disk for
+// future retries without blocking unrelated submissions. Other failures still
+// fail the run so a broken GitHub API or validation regression stays visible.
+export async function syncMergedSubmissions({ initial, loadRequest, paths, fetch, token }) {
+  let state = initial;
+  let changed = false;
+  const deferred = [];
+  for (const path of paths) {
+    const request = await loadRequest(path);
+    try {
+      const update = await createSubmissionUpdate({ ...state, fetch, request, token });
+      const { communityCatalog, communitySources, registry } = update;
+      state = { communityCatalog, communitySources, registry };
+      changed ||= update.changed;
+    } catch (error) {
+      if (!(error instanceof SubmissionError) || error.code !== 'repository_unavailable') {
+        throw error;
+      }
+      deferred.push(path);
+    }
+  }
+  return { ...state, changed, deferred };
+}
 
 const SHA_PATTERN = /^[a-f0-9]{40}$/;
 

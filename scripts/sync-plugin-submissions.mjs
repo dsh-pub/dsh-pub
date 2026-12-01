@@ -5,8 +5,10 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
 import { writeFormattedJson } from './lib/json-file.mjs';
-import { createSubmissionUpdate } from './lib/plugin-submission.mjs';
-import { loadMergedSubmissionRequest } from './lib/plugin-submission-sync.mjs';
+import {
+  loadMergedSubmissionRequest,
+  syncMergedSubmissions,
+} from './lib/plugin-submission-sync.mjs';
 
 const execFileAsync = promisify(execFile);
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -44,32 +46,28 @@ if (process.env.GITHUB_REPOSITORY !== 'dsh-pub/dsh-pub') {
 const names = (await readdir(paths.submissions))
   .filter((name) => /^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?--[a-z0-9._-]+\.json$/.test(name))
   .sort();
-let communityCatalog = await readJson(paths.catalog);
-let communitySources = await readJson(paths.sources);
-let registry = await readJson(paths.registry);
-let changed = false;
-for (const name of names) {
-  const relativePath = `submissions/${name}`;
-  const content = await readFile(join(paths.submissions, name), 'utf8');
-  const request = await loadMergedSubmissionRequest({
-    content,
+const { changed, communityCatalog, communitySources, deferred, registry } =
+  await syncMergedSubmissions({
+    initial: {
+      communityCatalog: await readJson(paths.catalog),
+      communitySources: await readJson(paths.sources),
+      registry: await readJson(paths.registry),
+    },
+    loadRequest: async (path) =>
+      loadMergedSubmissionRequest({
+        content: await readFile(join(root, path), 'utf8'),
+        fetch,
+        gitCommit,
+        path,
+        token: process.env.GITHUB_TOKEN,
+      }),
+    paths: names.map((name) => `submissions/${name}`),
     fetch,
-    gitCommit,
-    path: relativePath,
     token: process.env.GITHUB_TOKEN,
   });
-  const update = await createSubmissionUpdate({
-    communityCatalog,
-    communitySources,
-    fetch,
-    request,
-    registry,
-    token: process.env.GITHUB_TOKEN,
-  });
-  communityCatalog = update.communityCatalog;
-  communitySources = update.communitySources;
-  registry = update.registry;
-  changed ||= update.changed;
+
+for (const path of deferred) {
+  console.warn(`::warning file=${path}::Submission source is unavailable; retained for retry.`);
 }
 
 if (changed) {
@@ -83,4 +81,4 @@ if (changed) {
   );
 }
 await writeOutput({ changed });
-console.log(JSON.stringify({ changed, submissions: names.length }));
+console.log(JSON.stringify({ changed, deferred, submissions: names.length }));
