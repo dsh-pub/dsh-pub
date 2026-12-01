@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { syncMergedSubmissions } from './lib/plugin-submission-sync.mjs';
 import {
   createSubmissionUpdate,
   parseSubmissionFile,
@@ -99,6 +100,64 @@ const submissionUpdateInput = (fetcher: typeof fetch) => ({
   request,
   registry: { generatedFrom: 'packages/catalog/src/community.generated.json', slugs: [] },
   token: 'test-token',
+});
+
+describe('merged plugin submission batch recovery', () => {
+  const unavailablePath = 'submissions/example--gone.json';
+  const unavailableRequest = {
+    ...request,
+    content: submissionContent.replace('example/dsh-clock', 'example/gone'),
+    path: unavailablePath,
+  };
+  const run = (fetcher: typeof fetch, paths = [unavailablePath, request.path]) => {
+    const { communityCatalog, communitySources, registry, token } = submissionUpdateInput(fetcher);
+    return syncMergedSubmissions({
+      fetch: fetcher,
+      initial: { communityCatalog, communitySources, registry },
+      loadRequest: async (path: string) =>
+        path === unavailablePath ? unavailableRequest : request,
+      paths,
+      token,
+    });
+  };
+
+  it('defers a missing repository and still publishes the next validated source', async () => {
+    const result = await run(async (input, init) =>
+      new URL(String(input)).pathname === '/repos/example/gone'
+        ? githubResponse({}, 404)
+        : fetchGitHub(input, init),
+    );
+    expect(result.changed).toBe(true);
+    expect(result.deferred).toEqual([unavailablePath]);
+    expect(result.communityCatalog.entries).toHaveLength(1);
+    expect(result.communitySources.entries).toHaveLength(1);
+    expect(result.registry.slugs).toEqual(['example--dsh-clock']);
+  });
+
+  it('does not publish anything when only the unavailable source remains', async () => {
+    const result = await run(async () => githubResponse({}, 404), [unavailablePath]);
+    expect(result.changed).toBe(false);
+    expect(result.deferred).toEqual([unavailablePath]);
+    expect(result.communityCatalog.entries).toEqual([]);
+  });
+
+  it.each([403, 429, 500])('still fails on a GitHub API error (%i)', async (status) => {
+    await expect(run(async () => githubResponse({}, status))).rejects.toMatchObject({
+      code: 'github_unavailable',
+    });
+  });
+
+  it('still fails on a missing pinned commit lookup', async () => {
+    await expect(
+      run(
+        async (input, init) =>
+          new URL(String(input)).pathname.endsWith('/commits/main')
+            ? githubResponse({}, 404)
+            : fetchGitHub(input, init),
+        [request.path],
+      ),
+    ).rejects.toMatchObject({ code: 'github_unavailable' });
+  });
 });
 
 describe('GitHub pull request plugin integration', () => {

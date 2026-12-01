@@ -12,6 +12,7 @@ on:
       - scripts/lib/excluded-repositories.mjs
       - scripts/lib/github-topic-client.mjs
       - scripts/lib/topic-catalog-sync.mjs
+      - apps/cli/src/install-metric-slug.mjs
       - packages/catalog/src/excluded-repositories.json
   schedule:
     - cron: '0 1 * * *'
@@ -27,12 +28,18 @@ concurrency:
 jobs:
   sync:
     name: Sync dsh-plugin Topic
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      NODE_OPTIONS: --max-old-space-size=8192
     permissions:
       contents: read
 
     steps:
+      - name: Check runner memory
+        run: |
+          awk '/^MemTotal:/ { print; ok = ($2 >= 12582912) } END { exit !ok }' /proc/meminfo
+
       - name: Checkout main
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -51,7 +58,7 @@ jobs:
       - name: Sync Topic catalog
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/sync-topic-catalog.mjs
+        run: node scripts/sync-topic-catalog.mjs --require-complete
 
       - name: Run static checks
         run: npm run lint
@@ -65,6 +72,15 @@ jobs:
           PUBLIC_ADSENSE_CLIENT_ID: ca-pub-7584943302476161
           PUBLIC_ADSENSE_SLOT_CATALOG: '0987654321'
           PUBLIC_ADSENSE_SLOT_DETAIL: '1234567890'
+          PUBLIC_GA_MEASUREMENT_ID: G-TEST123456
+
+      - name: Install browser for E2E
+        run: npx playwright install --with-deps chromium
+
+      - name: Run integration tests
+        run: npm run e2e
+        env:
+          E2E_SKIP_BUILD: '1'
           PUBLIC_GA_MEASUREMENT_ID: G-TEST123456
 
       - name: Create catalog push token
@@ -89,12 +105,3 @@ jobs:
           git config user.email "catalog-bot@dsh.pub"
           gh auth setup-git
           node scripts/push-topic-catalog.mjs
-
-      - name: Install browser for E2E
-        run: npx playwright install --with-deps chromium
-
-      - name: Run integration tests
-        run: npm run e2e
-        env:
-          E2E_SKIP_BUILD: '1'
-          PUBLIC_GA_MEASUREMENT_ID: G-TEST123456

@@ -1,3 +1,6 @@
+import { createInstallSlug } from '../apps/cli/src/index.js';
+import { registrySlugPattern } from '../apps/cli/src/install-metric-slug.mjs';
+import { installMetricSlug } from '../apps/web/src/lib/catalog-types.js';
 import { describe, expect, it } from 'vitest';
 
 import { normalizeCommunitySlugs, syncTopicCatalogData } from './lib/topic-catalog-sync.mjs';
@@ -313,7 +316,9 @@ describe('GitHub Topic catalog sync', () => {
         discoverTopic: async () => ({
           complete: false,
           deferredRepositories: [],
+          incompleteReason: 'pagination_budget_exhausted',
           observedTotalCount: 1,
+          pagination: { pageBudget: 12, pages: 12 },
           repositories: [],
           snapshotAt: '2026-08-16T00:30:00.000Z',
           totalCount: 0,
@@ -331,6 +336,10 @@ describe('GitHub Topic catalog sync', () => {
     expect(unresolved.catalog.entries[1].source.commit).toBe('2'.repeat(40));
     expect(unresolved.analysis).toMatchObject({
       complete: false,
+      incomplete: {
+        pagination: { pageBudget: 12, pages: 12 },
+        reason: 'pagination_budget_exhausted',
+      },
       totals: { retainedUnresolved: 1, unresolved: 1 },
     });
     expect(unresolved.analysis.entries).toContainEqual({
@@ -560,7 +569,11 @@ describe('GitHub Topic catalog sync', () => {
     runtime: { byteSize: 20, oid: '8'.repeat(40) },
   };
 
-  const syncManifest = async (manifest: string, files = inspectedClock) =>
+  const syncManifest = async (
+    manifest: string,
+    files = inspectedClock,
+    coordinate = 'example/dsh-clock',
+  ) =>
     syncTopicCatalogData({
       analysis: { entries: [], schemaVersion: 1, topic: 'dsh-plugin', totals: {} },
       catalog: emptyCatalog,
@@ -572,15 +585,15 @@ describe('GitHub Topic catalog sync', () => {
               commit: '2'.repeat(40),
               description: 'Adds a clock panel to DeepSeek Harness.',
               manifest,
-              nameWithOwner: 'example/dsh-clock',
-              repository: 'https://github.com/example/dsh-clock',
+              nameWithOwner: coordinate,
+              repository: `https://github.com/${coordinate}`,
               updatedAt: '2026-08-14T00:30:00Z',
             },
           ],
           snapshotAt: '2026-08-14T00:30:00.000Z',
           totalCount: 1,
         }),
-        inspectBundles: async () => new Map([['https://github.com/example/dsh-clock', files]]),
+        inspectBundles: async () => new Map([[`https://github.com/${coordinate}`, files]]),
       },
       now: new Date('2026-08-14T01:00:00+08:00'),
       registry: { generatedFrom: 'packages/catalog/src/community.generated.json', slugs: [] },
@@ -595,6 +608,24 @@ describe('GitHub Topic catalog sync', () => {
     value.dsh.bundle.patch = patch;
     return JSON.stringify(value);
   };
+
+  it('keeps punctuation-only repository coordinates installable with one valid metric slug', async () => {
+    const result = await syncManifest(validManifest, inspectedClock, 'example/___');
+    const [entry] = result.catalog.entries;
+    expect(entry.distribution.installable).toBe(true);
+    const slug = createInstallSlug('Example/___');
+    expect(result.registry.slugs).toEqual([slug]);
+    expect(installMetricSlug(entry)).toBe(slug);
+    expect(registrySlugPattern.test(slug)).toBe(true);
+    expect(registrySlugPattern.test('example--')).toBe(false);
+    expect(createInstallSlug('Example/___')).not.toBe(createInstallSlug('example/---'));
+    expect(createInstallSlug('example/___', 'Public')).not.toBe(
+      createInstallSlug('example/___', 'public'),
+    );
+    expect(createInstallSlug('omdsh-dev/dsh-genui', 'packages/runtime')).toBe(
+      'omdsh-dev--dsh-genui--packages--runtime',
+    );
+  });
 
   it('lists a repository whose manifest declares a bounded patch array', async () => {
     const result = await syncManifest(

@@ -19,6 +19,7 @@ describe('Topic catalog sync workflow contract', () => {
           'scripts/lib/excluded-repositories.mjs',
           'scripts/lib/github-topic-client.mjs',
           'scripts/lib/topic-catalog-sync.mjs',
+          'apps/cli/src/install-metric-slug.mjs',
           'packages/catalog/src/excluded-repositories.json',
         ],
       },
@@ -35,6 +36,9 @@ describe('Topic catalog sync workflow contract', () => {
       .map((step: { uses?: string }) => step.uses)
       .filter((value: unknown): value is string => typeof value === 'string');
 
+    expect(job['runs-on']).toBe('ubuntu-24.04');
+    expect(job['timeout-minutes']).toBe(240);
+    expect(job.env.NODE_OPTIONS).toBe('--max-old-space-size=8192');
     expect(job.permissions).toEqual({ contents: 'read' });
     expect(actionReferences.length).toBeGreaterThan(0);
     for (const reference of actionReferences) {
@@ -44,7 +48,7 @@ describe('Topic catalog sync workflow contract', () => {
     const checkout = job.steps.find((step: { name?: string }) => step.name === 'Checkout main');
     expect(checkout.with).toMatchObject({ 'persist-credentials': false, ref: 'main' });
     const sync = job.steps.find((step: { name?: string }) => step.name === 'Sync Topic catalog');
-    expect(sync.run).toBe('node scripts/sync-topic-catalog.mjs');
+    expect(sync.run).toBe('node scripts/sync-topic-catalog.mjs --require-complete');
     expect(sync.env.GITHUB_TOKEN).toBe('${{ github.token }}');
 
     const commands = job.steps.map((step: { run?: string }) => step.run).filter(Boolean);
@@ -76,9 +80,9 @@ describe('Topic catalog sync workflow contract', () => {
       'permission-contents': 'write',
       'private-key': '${{ secrets.DSH_PUB_APP_PRIVATE_KEY_PKCS8 }}',
     });
-    expect(job.steps.indexOf(build)).toBeLessThan(job.steps.indexOf(token));
+    expect(job.steps.indexOf(build)).toBeLessThan(job.steps.indexOf(e2e));
+    expect(job.steps.indexOf(e2e)).toBeLessThan(job.steps.indexOf(token));
     expect(job.steps.indexOf(token)).toBeLessThan(job.steps.indexOf(commit));
-    expect(job.steps.indexOf(commit)).toBeLessThan(job.steps.indexOf(e2e));
     expect(commit.env.GH_TOKEN).toBe('${{ steps.catalog-app-token.outputs.token }}');
     expect(commit.env.GITHUB_TOKEN).toBe('${{ github.token }}');
     expect(commit.env).toMatchObject(build.env);

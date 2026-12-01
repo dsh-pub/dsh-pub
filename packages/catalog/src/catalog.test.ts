@@ -1,22 +1,13 @@
+import {
+  installMetricSlug,
+  registrySlugPattern,
+} from '../../../apps/cli/src/install-metric-slug.mjs';
 import communitySources from './community.sources.json';
 import ecosystemCatalog from './ecosystem.generated.json';
 import excludedRepositoryPolicy from './excluded-repositories.json';
 import catalog, { communityCatalog, getCatalogEntry } from './index.js';
 import installableRegistry from '../../../apps/server/src/installable-slugs.generated.json';
 import directorySnapshot from '../../../apps/dsh-plugin/src/client/catalog.generated.json';
-
-const slugPart = (value: string) =>
-  value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-
-const installMetricSlug = (repository: string, directory: string) => {
-  const url = new URL(repository);
-  const repositorySlug = url.pathname.replace(/^\//, '').split('/').map(slugPart).join('--');
-  const directorySlug = directory.split('/').map(slugPart).filter(Boolean).join('--');
-  return directorySlug ? `${repositorySlug}--${directorySlug}` : repositorySlug;
-};
 
 describe('Harness catalog snapshot', () => {
   it('keeps Loader classification totals and bundle overlays distinct', () => {
@@ -156,12 +147,15 @@ describe('Harness catalog snapshot', () => {
         violations.push(`${entry.slug}: duplicate community slug`);
       }
       communitySlugs.add(entry.slug);
-      metricSlugs.add(installMetricSlug(entry.source.repository, entry.source.directory));
+      metricSlugs.add(
+        installMetricSlug(new URL(entry.source.repository).pathname, entry.source.directory),
+      );
     }
 
     expect(violations).toEqual([]);
     expect(communityCatalog.totals).toEqual(totals);
     expect(metricSlugs).toEqual(new Set(installableRegistry.slugs));
+    expect(installableRegistry.slugs.every((slug) => registrySlugPattern.test(slug))).toBe(true);
 
     expect(getCatalogEntry('dsh-genui')?.source.repository).toBe(
       'https://github.com/omdsh-dev/dsh-genui',

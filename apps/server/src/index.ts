@@ -1,3 +1,4 @@
+import { installMetricSlug, registrySlugPattern } from '../../cli/src/install-metric-slug.mjs';
 import installableRegistry from './installable-slugs.generated.json' with { type: 'json' };
 import { servePluginDetailPage } from './plugin-pages.js';
 import { PluginSearchQueryError, runPluginSearch } from './plugin-search.js';
@@ -5,7 +6,6 @@ import { PluginSearchQueryError, runPluginSearch } from './plugin-search.js';
 const CLI_REPORTED_METRIC = 'CLI-reported completed installs';
 const MAX_BODY_BYTES = 4_096;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const REGISTRY_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:--[a-z0-9]+(?:-[a-z0-9]+)*)+$/;
 const VERSION_PATTERN = /^[\x21-\x7e]{1,128}$/;
 const INSTALLABLE_SLUGS = new Set<string>(installableRegistry.slugs);
 const BADGE_ROUTE_PATTERN =
@@ -143,12 +143,6 @@ const json = (body: unknown, status = 200, origin: string | null = null) => {
   return Response.json(body, { headers, status });
 };
 
-const metricSlugPart = (value: string) =>
-  value
-    .toLocaleLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-
 const badgeMetricSlug = (owner: string, repository: string, path: string | null) => {
   const segments = path ? path.split('/') : [];
   if (
@@ -162,7 +156,7 @@ const badgeMetricSlug = (owner: string, repository: string, path: string | null)
   ) {
     throw new ApiError(400, 'invalid_badge_path', 'Badge path must be repository-relative.');
   }
-  return [owner, repository, ...segments].map(metricSlugPart).filter(Boolean).join('--');
+  return installMetricSlug(`${owner}/${repository}`, path ?? '');
 };
 
 const registryBadge = (
@@ -468,7 +462,7 @@ const getPluginSubmission = async (db: D1DatabaseLike, idValue: string, origin: 
 };
 
 const validateSlug = (value: unknown) => {
-  if (typeof value !== 'string' || !REGISTRY_SLUG_PATTERN.test(value)) {
+  if (typeof value !== 'string' || !registrySlugPattern.test(value)) {
     throw new ApiError(400, 'invalid_slug', 'slug must be a public registry install-unit slug.');
   }
   return value;

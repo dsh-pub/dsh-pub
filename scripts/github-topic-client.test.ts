@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  createGitHubTopicClient,
-  TOPIC_MAX_PAGES,
-  topicPaginationBudget,
-} from './lib/github-topic-client.mjs';
+import { createGitHubTopicClient, topicPaginationBudget } from './lib/github-topic-client.mjs';
 
 const response = (data: unknown) =>
   new Response(JSON.stringify({ data }), {
@@ -34,7 +30,58 @@ describe('GitHub Topic GraphQL client', () => {
   it('sizes Topic pagination budget from observed repository totals', () => {
     expect(topicPaginationBudget(10_295)).toBe(113);
     expect(topicPaginationBudget(100)).toBe(11);
-    expect(topicPaginationBudget(25_000)).toBe(TOPIC_MAX_PAGES);
+    expect(topicPaginationBudget(25_000)).toBe(260);
+    expect(topicPaginationBudget(30_483)).toBe(315);
+  });
+
+  it('degrades gracefully when Topic pagination exhausts the dynamic budget', async () => {
+    let topicRequests = 0;
+    const client = createGitHubTopicClient({
+      fetch: async (_input, init) => {
+        const body = JSON.parse(String(init?.body));
+        if (body.query.includes('topic(name: $topic)')) {
+          topicRequests += 1;
+          return response({
+            rateLimit: { cost: 1, remaining: 999, resetAt: '2026-08-14T02:00:00Z' },
+            topic: {
+              repositories: {
+                nodes: [
+                  repositoryNode({
+                    commit: `${(topicRequests % 9) + 1}`.repeat(40),
+                    nameWithOwner: `example/repo-${topicRequests}`,
+                    updatedAt: '2026-08-14T00:00:00Z',
+                  }),
+                ],
+                pageInfo: { endCursor: `cursor-${topicRequests}`, hasNextPage: true },
+                totalCount: 101,
+              },
+            },
+          });
+        }
+        return response({
+          ...Object.fromEntries(
+            Array.from({ length: 12 }, (_, index) => [
+              `m${index}`,
+              { object: { byteSize: 2, oid: 'a'.repeat(40), text: '{}' } },
+            ]),
+          ),
+          rateLimit: { cost: 1, remaining: 998, resetAt: '2026-08-14T02:00:00Z' },
+        });
+      },
+      now: () => new Date('2026-08-14T00:30:00Z'),
+      sleep: async () => {},
+      token: 'test-token',
+    });
+
+    await expect(client.discoverTopic('dsh-plugin')).resolves.toMatchObject({
+      complete: false,
+      incompleteReason: 'pagination_budget_exhausted',
+      observedTotalCount: 101,
+      pagination: { pageBudget: 12, pages: 12 },
+      totalCount: 12,
+      unresolvedCount: 89,
+    });
+    expect(topicRequests).toBe(12);
   });
 
   it('paginates the complete topic and reads candidate files at pinned commits', async () => {
@@ -122,7 +169,7 @@ describe('GitHub Topic GraphQL client', () => {
       '{"name":"two"}',
     ]);
     expect(calls[0].query).toContain('topic(name: $topic)');
-    expect(calls[0].query).toContain('orderBy: { field: UPDATED_AT, direction: DESC }');
+    expect(calls[0].query).toContain('orderBy: { field: CREATED_AT, direction: ASC }');
     expect(calls[1].variables.cursor).toBe('cursor-1');
     expect(calls[2].variables).toMatchObject({
       manifest0: `${'1'.repeat(40)}:package.json`,
@@ -367,6 +414,77 @@ describe('GitHub Topic GraphQL client', () => {
 
     await expect(client.discoverTopic('dsh-plugin')).resolves.toMatchObject({ totalCount: 0 });
     expect(requests).toBe(2);
+  });
+
+  it.each([
+    ['truncated JSON', () => new Response('{"data":{"topic"')],
+    [
+      'interrupted body stream',
+      () =>
+        new Response(
+          new ReadableStream({
+            start: (controller) => controller.error(new TypeError('stream interrupted')),
+          }),
+        ),
+    ],
+  ] as const)('retries the same Topic page after %s', async (_description, badResponse) => {
+    const cursors: Array<string | null> = [];
+    const waits: number[] = [];
+    const client = createGitHubTopicClient({
+      fetch: async (_input, init) => {
+        const { query, variables } = JSON.parse(String(init?.body));
+        if (!query.includes('topic(name: $topic)')) return response({});
+        cursors.push(variables.cursor);
+        if (cursors.length === 2) return badResponse();
+        const first = variables.cursor === null;
+        return response({
+          topic: {
+            repositories: {
+              nodes: [
+                repositoryNode({
+                  commit: (first ? '1' : '2').repeat(40),
+                  nameWithOwner: first ? 'example/one' : 'example/two',
+                  updatedAt: '2026-08-14T00:00:00Z',
+                }),
+              ],
+              pageInfo: { endCursor: first ? 'cursor-1' : null, hasNextPage: first },
+              totalCount: 2,
+            },
+          },
+        });
+      },
+      now: () => new Date('2026-08-14T00:30:00Z'),
+      sleep: async (milliseconds) => {
+        waits.push(milliseconds);
+      },
+      token: 'test-token',
+    });
+
+    const result = await client.discoverTopic('dsh-plugin');
+    expect(result.repositories.map((node) => node.nameWithOwner)).toEqual([
+      'example/one',
+      'example/two',
+    ]);
+    expect(cursors).toEqual([null, 'cursor-1', 'cursor-1']);
+    expect(waits).toEqual([1_000]);
+  });
+
+  it('fails with a sanitized error after bounded retries for persistent invalid JSON', async () => {
+    let requests = 0;
+    const client = createGitHubTopicClient({
+      fetch: async () => {
+        requests += 1;
+        return new Response('secret-like upstream response body');
+      },
+      sleep: async () => {},
+      token: 'test-token',
+    });
+
+    await expect(client.discoverTopic('dsh-plugin')).rejects.toThrow(
+      /^GitHub GraphQL response could not be read as JSON \(status 200\)\.$/,
+    );
+    // Three request attempts per page, within the existing three-pass discovery limit.
+    expect(requests).toBe(9);
   });
 
   it('retries an HTTP rate limit response and honors Retry-After', async () => {

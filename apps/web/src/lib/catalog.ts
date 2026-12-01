@@ -1,8 +1,8 @@
 import rawCatalog from '../../../../packages/catalog/src/catalog.generated.json';
-import rawCommunityCatalog from '../../../../packages/catalog/src/community.generated.json';
 import rawVerifiedNpmPackages from '../../../../packages/catalog/src/verified-npm-packages.json';
 
 import { provenanceStatus, type CatalogData, type CatalogEntry } from './catalog-types.js';
+import rawCommunityCatalog from './community-catalog-data.js';
 
 export const catalog = rawCatalog as CatalogData;
 export const communityCatalog = rawCommunityCatalog as {
