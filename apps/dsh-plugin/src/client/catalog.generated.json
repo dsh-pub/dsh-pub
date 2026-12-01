@@ -8,7 +8,7 @@
     },
     "community": {
       "repository": "https://github.com/dsh-pub/dsh-pub",
-      "generatedAt": "2026-12-01T02:36:50.000Z",
+      "generatedAt": "2026-12-01T04:02:59.000Z",
       "policy": "pinned-source-contracts"
     }
   },
@@ -480681,6 +480681,26 @@
       "repository": "https://github.com/mystery77777777/dsh-social-collector",
       "directory": "",
       "commit": "4472e4a0fb5696fe9ea50d9fcb5e2a45727dfa64"
+    },
+    {
+      "slug": "ariselkurenai-dsh-splash",
+      "name": "dsh-splash",
+      "description": {
+        "en": "DSH Web 启动动画「张力汇聚 Tensile Convergence」：万线游走、张力收紧、绷断成带、满载就绪。Worker + OffscreenCanvas 抗主线程卡顿，原生 canvas 零依赖；序列播完进入待命态，点击/按键后才进入应用（2 分钟保险兜底），prefers-reduced-motion 自动禁用，每浏览器会话只播一次（?splash=force 强制重播）",
+        "zh": "DSH Web 启动动画「张力汇聚 Tensile Convergence」：万线游走、张力收紧、绷断成带、满载就绪。Worker + OffscreenCanvas 抗主线程卡顿，原生 canvas 零依赖；序列播完进入待命态，点击/按键后才进入应用（2 分钟保险兜底），prefers-reduced-motion 自动禁用，每浏览器会话只播一次（?splash=force 强制重播）"
+      },
+      "topic": "other",
+      "category": "bundles",
+      "type": "bundle",
+      "provenance": "community",
+      "surfaces": [
+        "profile"
+      ],
+      "installable": true,
+      "capabilityCount": 0,
+      "repository": "https://github.com/ariselkurenai/dsh-splash",
+      "directory": "",
+      "commit": "e5f73a1cf045b9b334624d6b70299b35ebdfe9ee"
     }
   ]
 }

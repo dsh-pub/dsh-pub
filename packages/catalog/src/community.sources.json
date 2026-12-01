@@ -293350,6 +293350,27 @@
           "zh": ""
         }
       }
+    },
+    {
+      "repository": "https://github.com/ariselkurenai/dsh-splash",
+      "commit": "e5f73a1cf045b9b334624d6b70299b35ebdfe9ee",
+      "directory": "",
+      "packageName": "dsh-splash",
+      "manifestPath": "package.json",
+      "bundlePatchPath": "cordis.patch.yml",
+      "runtimeEntryPath": "lib/index.js",
+      "readmePath": "README.md",
+      "licensePath": "LICENSE",
+      "submission": {
+        "file": "https://github.com/dsh-pub/dsh-pub/blob/main/submissions/ariselkurenai--dsh-splash.json",
+        "pullRequest": "https://github.com/dsh-pub/dsh-pub/pull/230",
+        "submittedAt": "2026-12-01",
+        "category": "bundles",
+        "description": {
+          "en": "DSH Web 启动动画「张力汇聚 Tensile Convergence」：万线游走、张力收紧、绷断成带、满载就绪。Worker + OffscreenCanvas 抗主线程卡顿，原生 canvas 零依赖；序列播完进入待命态，点击/按键后才进入应用（2 分钟保险兜底），prefers-reduced-motion 自动禁用，每浏览器会话只播一次（?splash=force 强制重播）",
+          "zh": ""
+        }
+      }
     }
   ]
 }

@@ -1,10 +1,10 @@
 {
   "source": {
     "repository": "https://github.com/dsh-pub/dsh-pub",
-    "generatedAt": "2026-12-01T02:36:50.000Z",
+    "generatedAt": "2026-12-01T04:02:59.000Z",
     "policy": "pinned-source-contracts"
   },
-  "totals": { "reviewed": 6, "submitted": 60, "automated": 22982, "installable": 23048 },
+  "totals": { "reviewed": 6, "submitted": 61, "automated": 22982, "installable": 23049 },
   "entries": [
     {
       "id": "github:omdsh-dev/dsh-open-in-vscode",
@@ -1688618,6 +1688618,63 @@
         "readme": {
           "en": "https://raw.githubusercontent.com/mystery77777777/dsh-social-collector/4472e4a0fb5696fe9ea50d9fcb5e2a45727dfa64/README.md",
           "zh": "https://raw.githubusercontent.com/mystery77777777/dsh-social-collector/4472e4a0fb5696fe9ea50d9fcb5e2a45727dfa64/README.md"
+        },
+        "modelExperience": {
+          "en": "Not inspected by the automated submission check; inspect the pinned source for model-facing behavior.",
+          "zh": "自动提交检查未核对模型侧行为；请查看固定版本的源码。"
+        },
+        "limitations": {
+          "en": "Submitted through a public pull request. Automated checks verified the public bundle contract and committed files, but did not inspect runtime capabilities. This is not a human review, security audit, publisher identity check, or official endorsement.",
+          "zh": "通过公开 Pull Request 提交。自动检查验证了公开组合包契约与已提交文件，但未核对运行时能力；这不等于人工审核、安全审计、发布者身份验证或官方背书。"
+        }
+      }
+    },
+    {
+      "id": "github:ariselkurenai/dsh-splash",
+      "slug": "ariselkurenai-dsh-splash",
+      "name": "dsh-splash",
+      "version": "0.3.3",
+      "license": "MIT",
+      "type": "bundle",
+      "category": "bundles",
+      "builtIn": false,
+      "provenance": {
+        "status": "community-submitted",
+        "submittedVia": "github-pull-request",
+        "submittedAt": "2026-12-01",
+        "pullRequest": "https://github.com/dsh-pub/dsh-pub/pull/230",
+        "statement": {
+          "en": "Submitted through a public pull request. Automated checks verified the public bundle contract and committed files, but did not inspect runtime capabilities. This is not a human review, security audit, publisher identity check, or official endorsement.",
+          "zh": "通过公开 Pull Request 提交。自动检查验证了公开组合包契约与已提交文件，但未核对运行时能力；这不等于人工审核、安全审计、发布者身份验证或官方背书。"
+        }
+      },
+      "description": {
+        "en": "DSH Web 启动动画「张力汇聚 Tensile Convergence」：万线游走、张力收紧、绷断成带、满载就绪。Worker + OffscreenCanvas 抗主线程卡顿，原生 canvas 零依赖；序列播完进入待命态，点击/按键后才进入应用（2 分钟保险兜底），prefers-reduced-motion 自动禁用，每浏览器会话只播一次（?splash=force 强制重播）",
+        "zh": "DSH Web 启动动画「张力汇聚 Tensile Convergence」：万线游走、张力收紧、绷断成带、满载就绪。Worker + OffscreenCanvas 抗主线程卡顿，原生 canvas 零依赖；序列播完进入待命态，点击/按键后才进入应用（2 分钟保险兜底），prefers-reduced-motion 自动禁用，每浏览器会话只播一次（?splash=force 强制重播）"
+      },
+      "source": {
+        "repository": "https://github.com/ariselkurenai/dsh-splash",
+        "directory": "",
+        "commit": "e5f73a1cf045b9b334624d6b70299b35ebdfe9ee"
+      },
+      "runtime": { "hostLoadable": null, "configurable": null, "client": null },
+      "capabilities": { "tools": null, "uiContributions": null, "uiSlotsDeclared": null },
+      "availability": { "profiles": null, "defaultWeb": null, "bundles": ["dsh-splash"] },
+      "distribution": {
+        "installable": true,
+        "mode": "git-bundle",
+        "activation": "profile-layer",
+        "note": {
+          "en": "Submitted through a public pull request. Automated checks verified the public bundle contract and committed files, but did not inspect runtime capabilities. This is not a human review, security audit, publisher identity check, or official endorsement.",
+          "zh": "通过公开 Pull Request 提交。自动检查验证了公开组合包契约与已提交文件，但未核对运行时能力；这不等于人工审核、安全审计、发布者身份验证或官方背书。"
+        }
+      },
+      "docs": {
+        "readmePath": "README.md",
+        "readmeZhPath": "README.md",
+        "readme": {
+          "en": "https://raw.githubusercontent.com/ariselkurenai/dsh-splash/e5f73a1cf045b9b334624d6b70299b35ebdfe9ee/README.md",
+          "zh": "https://raw.githubusercontent.com/ariselkurenai/dsh-splash/e5f73a1cf045b9b334624d6b70299b35ebdfe9ee/README.md"
         },
         "modelExperience": {
           "en": "Not inspected by the automated submission check; inspect the pinned source for model-facing behavior.",
