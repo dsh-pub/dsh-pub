@@ -328,7 +328,7 @@ const sourceDescription = (...values) => {
 
 const inspectSubmission = async (submission, options) => {
   const apiBase = `https://api.github.com/repos/${submission.owner}/${submission.repo}`;
-  const repository = await githubRequest(apiBase, options);
+  const repository = await githubRequest(apiBase, options, 'repository_unavailable');
   if (!repository || repository.private || repository.archived || !repository.default_branch) {
     submissionError(
       'repository_unavailable',
