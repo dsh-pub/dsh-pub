@@ -293329,6 +293329,27 @@
       "readmePath": "README.md",
       "licensePath": "LICENSE",
       "automation": { "analyzedAt": "2026-11-30", "method": "automated-static-contract" }
+    },
+    {
+      "repository": "https://github.com/mystery77777777/dsh-social-collector",
+      "commit": "4472e4a0fb5696fe9ea50d9fcb5e2a45727dfa64",
+      "directory": "",
+      "packageName": "dsh-social-collector",
+      "manifestPath": "package.json",
+      "bundlePatchPath": "cordis.patch.yml",
+      "runtimeEntryPath": "lib/index.js",
+      "readmePath": "README.md",
+      "licensePath": "LICENSE",
+      "submission": {
+        "file": "https://github.com/dsh-pub/dsh-pub/blob/main/submissions/mystery77777777--dsh-social-collector.json",
+        "pullRequest": "https://github.com/dsh-pub/dsh-pub/pull/197",
+        "submittedAt": "2026-11-11",
+        "category": "bundles",
+        "description": {
+          "en": "Social media data collection skills (Xiaohongshu / Douyin / Kuaishou / Bilibili / Weibo / Zhihu / WeChat / Baidu / Sohu / Pugongying / Autohome / Dongchedi) bundled as a DeepSeek Harness plugin.",
+          "zh": ""
+        }
+      }
     }
   ]
 }

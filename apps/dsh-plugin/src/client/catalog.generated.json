@@ -7,9 +7,9 @@
       "generatedAt": "2026-08-13T19:38:46+08:00"
     },
     "community": {
-      "repository": "https://github.com/topics/dsh-plugin",
-      "generatedAt": "2026-11-29T23:00:18.799Z",
-      "policy": "automated-pinned-source-contracts"
+      "repository": "https://github.com/dsh-pub/dsh-pub",
+      "generatedAt": "2026-12-01T02:36:50.000Z",
+      "policy": "pinned-source-contracts"
     }
   },
   "topics": [
@@ -480661,6 +480661,26 @@
       "repository": "https://github.com/ZY-WANG-0304/dsh-bundle-presets",
       "directory": "",
       "commit": "c03f45882ec5c34201e004ff4a89096a416b065c"
+    },
+    {
+      "slug": "dsh-social-collector",
+      "name": "dsh-social-collector",
+      "description": {
+        "en": "Social media data collection skills (Xiaohongshu / Douyin / Kuaishou / Bilibili / Weibo / Zhihu / WeChat / Baidu / Sohu / Pugongying / Autohome / Dongchedi) bundled as a DeepSeek Harness plugin.",
+        "zh": "Social media data collection skills (Xiaohongshu / Douyin / Kuaishou / Bilibili / Weibo / Zhihu / WeChat / Baidu / Sohu / Pugongying / Autohome / Dongchedi) bundled as a DeepSeek Harness plugin."
+      },
+      "topic": "other",
+      "category": "bundles",
+      "type": "bundle",
+      "provenance": "community",
+      "surfaces": [
+        "profile"
+      ],
+      "installable": true,
+      "capabilityCount": 0,
+      "repository": "https://github.com/mystery77777777/dsh-social-collector",
+      "directory": "",
+      "commit": "4472e4a0fb5696fe9ea50d9fcb5e2a45727dfa64"
     }
   ]
 }
