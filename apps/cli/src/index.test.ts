@@ -1,4 +1,4 @@
-import { access, mkdtemp, mkdir, symlink, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   assertInstallableTarget,
   createGitInstallSpec,
+  defaultRunProcess,
   normalizeGitHubRepository,
   parseCliArgs,
   runAddCommand,
@@ -32,6 +33,50 @@ afterEach(async () => {
       .map((directory) => rm(directory, { force: true, recursive: true })),
   );
 });
+
+it.skipIf(process.platform !== 'win32')(
+  'runs a Windows dsh.cmd shim without executing profile text',
+  async () => {
+    const directory = await createTemporaryDirectory();
+    const script = join(directory, 'capture.cjs');
+    const shim = join(directory, 'dsh.cmd');
+    const output = join(directory, 'arguments.json');
+    const injected = join(directory, 'injected.txt');
+    await writeFile(
+      script,
+      "require('node:fs').writeFileSync(process.env.DSHPUB_TEST_OUTPUT, JSON.stringify(process.argv.slice(2)))",
+    );
+    await writeFile(shim, '@echo off\r\n"%DSHPUB_TEST_NODE%" "%~dp0capture.cjs" %*\r\n');
+
+    const previous = {
+      PATH: process.env.PATH,
+      DSHPUB_TEST_NODE: process.env.DSHPUB_TEST_NODE,
+      DSHPUB_TEST_OUTPUT: process.env.DSHPUB_TEST_OUTPUT,
+    };
+    process.env.PATH = `${directory};${previous.PATH ?? ''}`;
+    process.env.DSHPUB_TEST_NODE = process.execPath;
+    process.env.DSHPUB_TEST_OUTPUT = output;
+
+    try {
+      const profile = `alpha"beta & echo injected > "${injected}"`;
+      expect(await defaultRunProcess('dsh', ['plugin', '--profile', profile, 'list'])).toEqual({
+        exitCode: 0,
+      });
+      expect(JSON.parse(await readFile(output, 'utf8'))).toEqual([
+        'plugin',
+        '--profile',
+        profile,
+        'list',
+      ]);
+      await expect(access(injected)).rejects.toThrow();
+    } finally {
+      for (const [key, value] of Object.entries(previous)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  },
+);
 
 describe('GitHub repository input', () => {
   it('documents the canonical npm command', () => {
@@ -310,7 +355,7 @@ describe('add workflow', () => {
     await expect(runAddCommand(options, dependencies)).resolves.toBeUndefined();
 
     expect(events).toHaveLength(6);
-    expect(events[0]).toMatch(/^git:init .*\/repository$/);
+    expect(events[0]).toMatch(/^git:init .*[/\\]repository$/);
     expect(events[1]).toContain('git:-C');
     expect(events[1]).toContain('fetch --depth 1 https://github.com/owner/repo.git v1.2.0');
     expect(events[2]).toContain('checkout --detach FETCH_HEAD');
