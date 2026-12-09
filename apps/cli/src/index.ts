@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, realpath, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { spawn } from 'node:child_process';
+import spawn from 'cross-spawn';
+import which from 'which';
 
 import { parseDocument, type ScalarTag } from 'yaml';
 
@@ -279,9 +280,15 @@ export const assertInstallableTarget = async (target: string) => {
   }
 };
 
-const defaultRunProcess: AddCommandDependencies['runProcess'] = (command, args) =>
+export const defaultRunProcess: AddCommandDependencies['runProcess'] = (command, args) =>
   new Promise((resolveProcess, reject) => {
-    const child = spawn(command, args, { stdio: 'inherit' });
+    // DSH's Windows .cmd launcher uses %~dp0 to locate its bundled runtime.
+    // Resolve it to an absolute path so that %~dp0 refers to the launcher directory.
+    const executable =
+      process.platform === 'win32' && command === 'dsh'
+        ? (which.sync(command, { nothrow: true }) ?? command)
+        : command;
+    const child = spawn(executable, args, { stdio: 'inherit' });
     child.once('error', reject);
     child.once('exit', (code, signal) => {
       if (signal) {

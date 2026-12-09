@@ -32,11 +32,17 @@
     "url": "https://github.com/dsh-pub/dsh-pub/issues"
   },
   "dependencies": {
+    "cross-spawn": "^7.1.1",
+    "which": "^2.0.2",
     "yaml": "^2.9.0"
   },
   "scripts": {
     "build": "tsc -b",
     "prepack": "npm run build",
     "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/cross-spawn": "^6.0.6",
+    "@types/which": "^2.0.2"
   }
 }
