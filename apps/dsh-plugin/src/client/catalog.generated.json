@@ -4592,7 +4592,7 @@
       "capabilityCount": 0,
       "repository": "https://github.com/QwQBiG/dsh-archive-delete",
       "directory": "",
-      "commit": "ff2f106243690790f798eade1d8f567dc83273fe"
+      "commit": "6cec34bea362ae0fc55ad4ae13ad9aab04c60e82"
     },
     {
       "slug": "dsh-go-token-meter",
