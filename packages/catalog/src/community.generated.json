@@ -3145,7 +3145,7 @@
       "id": "github:QwQBiG/dsh-archive-delete",
       "slug": "qwqbig-qwqbig-dsh-archive-delete",
       "name": "@qwqbig/dsh-archive-delete",
-      "version": "0.0.3",
+      "version": "0.0.11",
       "license": "Apache-2.0",
       "type": "bundle",
       "category": "client-ui",
@@ -3167,7 +3167,7 @@
       "source": {
         "repository": "https://github.com/QwQBiG/dsh-archive-delete",
         "directory": "",
-        "commit": "ff2f106243690790f798eade1d8f567dc83273fe"
+        "commit": "6cec34bea362ae0fc55ad4ae13ad9aab04c60e82"
       },
       "runtime": { "hostLoadable": null, "configurable": null, "client": null },
       "capabilities": { "tools": null, "uiContributions": null, "uiSlotsDeclared": null },
@@ -3189,8 +3189,8 @@
         "readmePath": "README.md",
         "readmeZhPath": "README.zh-CN.md",
         "readme": {
-          "en": "https://raw.githubusercontent.com/QwQBiG/dsh-archive-delete/ff2f106243690790f798eade1d8f567dc83273fe/README.md",
-          "zh": "https://raw.githubusercontent.com/QwQBiG/dsh-archive-delete/ff2f106243690790f798eade1d8f567dc83273fe/README.zh-CN.md"
+          "en": "https://raw.githubusercontent.com/QwQBiG/dsh-archive-delete/6cec34bea362ae0fc55ad4ae13ad9aab04c60e82/README.md",
+          "zh": "https://raw.githubusercontent.com/QwQBiG/dsh-archive-delete/6cec34bea362ae0fc55ad4ae13ad9aab04c60e82/README.zh-CN.md"
         },
         "modelExperience": {
           "en": "Not inspected by the automated submission check; inspect the pinned source for model-facing behavior.",
